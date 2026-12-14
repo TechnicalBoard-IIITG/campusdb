@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "CampusDB",
+      "Group": "Workshop",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "campusdb",
+      "Username": "campus_app",
+      "SSLMode": "prefer"
+    }
+  }
+}

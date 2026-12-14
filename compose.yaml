@@ -1,0 +1,148 @@
+# CampusDB infrastructure.
+#
+#   docker compose up -d                       PostgreSQL only (all the app needs)
+#   docker compose up -d mongodb               one optional service
+#   docker compose --profile document up -d    a whole profile
+#   docker compose --profile "*" up -d         everything (needs about 4 GB of free RAM)
+#
+# Every port is published on 127.0.0.1 only, so other computers cannot reach these databases.
+# Image versions are pinned; see docs/docker-compose.md for why these versions.
+
+name: campusdb
+
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+      CAMPUS_DB_NAME: ${DB_NAME:-campusdb}
+      CAMPUS_DB_USER: ${DB_USER:-campus_app}
+      CAMPUS_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      CAMPUS_TEST_DB_NAME: ${TEST_DB_NAME:-campusdb_test}
+      CAMPUS_TEST_DB_USER: ${TEST_DB_USER:-campus_test}
+      CAMPUS_TEST_DB_PASSWORD: ${TEST_DB_PASSWORD:?Set TEST_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./playground:/playground:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+    networks: [campusdb]
+
+  mongodb:
+    image: mongo:8.0.40
+    profiles: [document]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: campus
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb-data:/data/db
+      - ./infrastructure/mongodb/init:/docker-entrypoint-initdb.d:ro
+      - ./playground:/playground:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    networks: [campusdb]
+
+  redis:
+    image: redis:8.12.2
+    profiles: [cache]
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      # redis-cli reads this variable, so "docker compose exec redis redis-cli" logs in by itself.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+      - ./playground:/playground:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [campusdb]
+
+  neo4j:
+    image: neo4j:5.26.35-community
+    profiles: [graph]
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env (at least 8 characters)}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      # Not NEO4J_PASSWORD: the image turns every NEO4J_* variable into a Neo4j setting.
+      CAMPUS_NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
+    volumes:
+      - neo4j-data:/data
+      - ./playground:/playground:ro
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${CAMPUS_NEO4J_PASSWORD}\" 'RETURN 1' > /dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    restart: unless-stopped
+    networks: [campusdb]
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    profiles: [vector]
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    # The Qdrant image has no curl or wget, so there is no health check.
+    # Check it in the browser: http://127.0.0.1:6333/dashboard
+    restart: unless-stopped
+    networks: [campusdb]
+
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    profiles: [tools]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Set PGADMIN_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./infrastructure/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [campusdb]
+
+networks:
+  campusdb:
+
+volumes:
+  postgres-data:
+  mongodb-data:
+  redis-data:
+  neo4j-data:
+  qdrant-data:
+  pgadmin-data:

@@ -1,0 +1,24 @@
+# Optional exercise E16: run the backend in a container too.
+#
+#   docker compose -f compose.yaml -f compose.app.yaml up -d --build app
+#
+# Then open http://127.0.0.1:8001 (port 8001, so it does not clash with the
+# backend you run on your laptop at port 8000).
+
+services:
+  app:
+    build: .
+    environment:
+      # Inside the Compose network, PostgreSQL is reached by its service name.
+      # "localhost" here would mean the app container itself.
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-campusdb}
+      DB_USER: ${DB_USER:-campus_app}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [campusdb]

@@ -1,0 +1,37 @@
+# Exercise E02: write a Compose service yourself.
+#
+# This file is separate from compose.yaml, so a mistake here cannot break the main database.
+#
+#   Check the file:  docker compose -f practice/compose.practice.yaml config
+#   Start it:        docker compose -f practice/compose.practice.yaml up -d
+#   Connect:         docker compose -f practice/compose.practice.yaml exec postgres-practice psql -U practice
+#   Check E02:       uv run python scripts/check.py E02
+#   Stop it:         docker compose -f practice/compose.practice.yaml down
+#
+# The password comes from PRACTICE_DB_PASSWORD in the .env file in the project folder.
+
+name: campusdb-practice
+
+services:
+  postgres-practice:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: practice
+      POSTGRES_PASSWORD: ${PRACTICE_DB_PASSWORD:?Set PRACTICE_DB_PASSWORD in .env}
+    # TODO E02: Publish the container's port 5432 on port 5433 of your laptop,
+    # on 127.0.0.1 only. (5432 is already used by the main database.)
+    # ports:
+    #   - "...:...:..."
+    # TODO E02: Keep the data in a named volume called practice-data, mounted at
+    # /var/lib/postgresql/data. Remember to declare the volume at the bottom of the file too.
+    # volumes:
+    #   - ...
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U practice"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+# TODO E02: declare the named volume here.
+# volumes:
+#   ...

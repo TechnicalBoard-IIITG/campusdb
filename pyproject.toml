@@ -1,0 +1,50 @@
+[project]
+name = "campusdb"
+version = "1.0.0"
+description = "CampusDB: a hands-on workshop on databases, Docker and backend development"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.115",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pyyaml>=6.0",
+    "ruff>=0.8",
+]
+playground = [
+    "neo4j>=5.27",
+    "pymongo>=4.10",
+    "qdrant-client>=1.12",
+    "redis>=5.2",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".workshop"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# The formatter keeps code within line-length; long text messages may run past it.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# The student starter removes the code that uses some imports.
+"app/queries.py" = ["F401"]
+"app/routes.py" = ["F401"]
+"scripts/*" = ["E402"]
+"playground/*" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

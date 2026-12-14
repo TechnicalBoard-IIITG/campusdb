@@ -1,0 +1,10 @@
+# Files that run inside Linux containers must keep LF line endings,
+# even when Git on Windows converts other files to CRLF.
+*.sh text eol=lf
+*.js text eol=lf
+*.cypher text eol=lf
+*.sql text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf

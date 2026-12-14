@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusDB</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    document.documentElement.dataset.theme =
+      localStorage.getItem("campusdb-theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview">CampusDB</a>
+    <div class="topbar-right">
+      <span id="db-status" class="pill" title="Database status">Checking database…</span>
+      <button id="theme-toggle" class="ghost" type="button" aria-label="Switch theme">Theme</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" aria-label="Pages">
+      <a href="#overview">Overview</a>
+      <a href="#projects">Projects</a>
+      <a href="#students">Students</a>
+      <a href="#analytics">Analytics</a>
+      <a href="#playground">Database Playground</a>
+      <a href="#progress">Workshop Progress</a>
+      <a href="#environment">Environment Status</a>
+    </nav>
+    <main id="page" tabindex="-1"></main>
+  </div>
+
+  <dialog id="dialog">
+    <form id="dialog-form" method="dialog">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+      <p id="dialog-error" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="ghost" id="dialog-cancel">Cancel</button>
+        <button type="submit" id="dialog-submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
